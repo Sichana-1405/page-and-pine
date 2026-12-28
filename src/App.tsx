@@ -1,6 +1,15 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
+
+type Memory = {
+  id: number
+  bookTitle: string
+  question: string
+  answer: string
+  note: string
+  date: string
+}
 
 function App() {
   const [bookTitle, setBookTitle] = useState('')
@@ -9,6 +18,19 @@ function App() {
   const [answer, setAnswer] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const [memories, setMemories] = useState<Memory[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('page-pine-memories') || '[]')
+    } catch {
+      return []
+    }
+  })
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    localStorage.setItem('page-pine-memories', JSON.stringify(memories))
+  }, [memories])
 
   async function handleAsk() {
     if (!question.trim()) {
@@ -19,18 +41,14 @@ function App() {
     setLoading(true)
     setError('')
     setAnswer('')
+    setSaved(false)
+    setNote('')
 
     try {
       const response = await fetch('http://localhost:5000/api/ask-book', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          bookTitle,
-          passage,
-          question,
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookTitle, passage, question }),
       })
 
       const data = await response.json()
@@ -49,6 +67,26 @@ function App() {
     } finally {
       setLoading(false)
     }
+  }
+
+  function saveMemory() {
+    if (!answer) return
+
+    const memory: Memory = {
+      id: Date.now(),
+      bookTitle: bookTitle.trim() || 'Untitled book',
+      question,
+      answer,
+      note,
+      date: new Date().toLocaleDateString(),
+    }
+
+    setMemories((previous) => [memory, ...previous])
+    setSaved(true)
+  }
+
+  function deleteMemory(id: number) {
+    setMemories((previous) => previous.filter((memory) => memory.id !== id))
   }
 
   return (
@@ -85,49 +123,103 @@ function App() {
         <label htmlFor="bookTitle">Book title</label>
         <input
           id="bookTitle"
-          type="text"
-          placeholder="e.g. The Psychology of Money"
           value={bookTitle}
           onChange={(e) => setBookTitle(e.target.value)}
+          placeholder="e.g. The Psychology of Money"
         />
 
         <label htmlFor="passage">Passage or text (optional)</label>
         <textarea
           id="passage"
           rows={5}
-          placeholder="Paste a paragraph or passage you'd like to understand..."
           value={passage}
           onChange={(e) => setPassage(e.target.value)}
+          placeholder="Paste a paragraph or passage you'd like to understand..."
         />
 
         <label htmlFor="question">What would you like to understand?</label>
         <textarea
           id="question"
           rows={3}
-          placeholder="Ask anything about the book or passage..."
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
+          placeholder="Ask anything about the book or passage..."
         />
 
-        <button
-          className="ask-button"
-          onClick={handleAsk}
-          disabled={loading}
-        >
+        <button className="ask-button" onClick={handleAsk} disabled={loading}>
           {loading ? 'Thinking...' : '✦ Ask Page & Pine'}
         </button>
 
-        {error && (
-          <div className="error-message" role="alert">
-            {error}
-          </div>
-        )}
+        {error && <div className="error-message" role="alert">{error}</div>}
 
         {answer && (
           <div className="answer-card">
             <span className="small-label">YOUR READING COMPANION SAYS</span>
             <h3>Let's understand this together.</h3>
             <div className="answer-text">{answer}</div>
+
+            <label htmlFor="personalNote">Your personal reading note (optional)</label>
+            <textarea
+              id="personalNote"
+              rows={3}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="What did you learn? Add your own thoughts..."
+            />
+
+            <button
+              className="save-button"
+              onClick={saveMemory}
+              disabled={saved}
+            >
+              {saved ? '✓ Saved to My Library' : '♡ Save to My Library'}
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section className="library-section">
+        <div className="library-heading">
+          <div>
+            <span className="small-label">YOUR PERSONAL COLLECTION</span>
+            <h2>My Reading Memories</h2>
+          </div>
+          <span className="memory-count">{memories.length} saved</span>
+        </div>
+
+        {memories.length === 0 ? (
+          <div className="empty-library">
+            <span>📚</span>
+            <h3>Your library is waiting for its first memory.</h3>
+            <p>Save an explanation to keep something meaningful from your reading.</p>
+          </div>
+        ) : (
+          <div className="memory-list">
+            {memories.map((memory) => (
+              <article className="memory-card" key={memory.id}>
+                <div className="memory-top">
+                  <span className="small-label">{memory.bookTitle}</span>
+                  <span className="memory-date">{memory.date}</span>
+                </div>
+
+                <h3>{memory.question}</h3>
+                <p className="memory-answer">{memory.answer}</p>
+
+                {memory.note && (
+                  <div className="personal-note">
+                    <strong>My note</strong>
+                    <p>{memory.note}</p>
+                  </div>
+                )}
+
+                <button
+                  className="delete-button"
+                  onClick={() => deleteMemory(memory.id)}
+                >
+                  Delete memory
+                </button>
+              </article>
+            ))}
           </div>
         )}
       </section>

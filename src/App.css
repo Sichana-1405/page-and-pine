@@ -202,3 +202,150 @@ footer span {
     padding: 22px;
   }
 }
+
+
+/* Reading Memory */
+
+.library-section {
+  max-width: 900px;
+  margin: 0 auto 70px;
+}
+
+.library-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+
+.library-heading h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 30px;
+  margin: 9px 0;
+  color: #294535;
+}
+
+.memory-count {
+  background: #e8eee5;
+  color: #31563e;
+  padding: 9px 15px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.empty-library {
+  text-align: center;
+  padding: 45px 20px;
+  background: #fffefa;
+  border: 1px dashed #d9dfd3;
+  border-radius: 15px;
+}
+
+.empty-library span {
+  font-size: 38px;
+}
+
+.empty-library h3 {
+  font-family: 'Playfair Display', serif;
+  color: #31563e;
+}
+
+.empty-library p {
+  color: #777e73;
+  font-size: 14px;
+}
+
+.memory-list {
+  display: grid;
+  gap: 20px;
+}
+
+.memory-card {
+  background: #fffefa;
+  border: 1px solid #eae6da;
+  border-radius: 14px;
+  padding: 25px;
+  box-shadow: 0 5px 20px rgba(53, 66, 49, 0.04);
+}
+
+.memory-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.memory-date {
+  color: #898d82;
+  font-size: 12px;
+}
+
+.memory-card h3 {
+  font-family: 'Playfair Display', serif;
+  color: #294535;
+  font-size: 21px;
+  margin: 16px 0;
+}
+
+.memory-answer {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  color: #596457;
+  font-size: 14px;
+}
+
+.personal-note {
+  background: #f2f5ec;
+  padding: 15px;
+  border-radius: 9px;
+  margin-top: 18px;
+  color: #405345;
+  font-size: 13px;
+}
+
+.personal-note p {
+  margin-bottom: 0;
+  white-space: pre-wrap;
+}
+
+.save-button {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  padding: 13px;
+  background: #e8eee5;
+  color: #31563e;
+  border: 1px solid #d2ddcf;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.save-button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.delete-button {
+  margin-top: 18px;
+  padding: 9px 14px;
+  border: 1px solid #ead7d1;
+  border-radius: 7px;
+  background: #fff8f5;
+  color: #9b5548;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .library-section {
+    padding: 0 5%;
+  }
+
+  .memory-card {
+    padding: 18px;
+  }
+
+  .memory-top {
+    flex-direction: column;
+  }
+}
