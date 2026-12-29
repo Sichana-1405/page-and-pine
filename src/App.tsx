@@ -5,28 +5,11 @@ import './App.css'
 
 
 
-const languages = [
-  { value: 'English', label: 'English' },
-  { value: 'Hindi', label: 'हिंदी (Hindi)' },
-  { value: 'Bengali', label: 'বাংলা (Bengali)' },
-  { value: 'Tamil', label: 'தமிழ் (Tamil)' },
-  { value: 'Telugu', label: 'తెలుగు (Telugu)' },
-  { value: 'Kannada', label: 'ಕನ್ನಡ (Kannada)' },
-  { value: 'Malayalam', label: 'മലയാളം (Malayalam)' },
-  { value: 'Marathi', label: 'मराठी (Marathi)' },
-  { value: 'Gujarati', label: 'ગુજરાતી (Gujarati)' },
-  { value: 'Punjabi', label: 'ਪੰਜਾਬੀ (Punjabi)' },
-  { value: 'Odia', label: 'ଓଡ଼ିଆ (Odia)' },
-] as const
-
-type Language = (typeof languages)[number]['value']
-
 type Memory = {
   id: number
   bookTitle: string
   question: string
   answer: string
-  language?: Language
   note: string
   date: string
 }
@@ -35,8 +18,6 @@ function App() {
   const [bookTitle, setBookTitle] = useState('')
   const [passage, setPassage] = useState('')
   const [question, setQuestion] = useState('')
-  const [language, setLanguage] = useState<Language>('English')
-  const [answerLanguage, setAnswerLanguage] = useState<Language>('English')
   const [answer, setAnswer] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -87,10 +68,10 @@ function previousFlashcard() {
     setNote('')
 
     try {
-      const response = await fetch('http://localhost:5000/api/ask-book', {
+      const response = await fetch("https://page-and-pine.onrender.com/api/ask-book", {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookTitle, passage, question, language }),
+        body: JSON.stringify({ bookTitle, passage, question }),
       })
 
       const data = await response.json()
@@ -100,7 +81,6 @@ function previousFlashcard() {
       }
 
       setAnswer(data.answer)
-      setAnswerLanguage(language)
     } catch (err) {
       setError(
         err instanceof Error
@@ -120,7 +100,6 @@ function previousFlashcard() {
       bookTitle: bookTitle.trim() || 'Untitled book',
       question,
       answer,
-      language: answerLanguage,
       note,
       date: new Date().toLocaleDateString(),
     }
@@ -190,20 +169,6 @@ function previousFlashcard() {
           placeholder="Ask anything about the book or passage..."
         />
 
-        <label htmlFor="language">Explanation language</label>
-        <select
-          id="language"
-          className="language-select"
-          value={language}
-          onChange={(e) => setLanguage(e.target.value as Language)}
-        >
-          {languages.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-
         <button className="ask-button" onClick={handleAsk} disabled={loading}>
           {loading ? 'Thinking...' : '✦ Ask Page & Pine'}
         </button>
@@ -214,7 +179,6 @@ function previousFlashcard() {
           <div className="answer-card">
             <span className="small-label">YOUR READING COMPANION SAYS</span>
             <h3>Let's understand this together.</h3>
-            <span className="answer-language">Generated in {answerLanguage}</span>
             <div className="answer-text">{answer}</div>
 
             <label htmlFor="personalNote">Your personal reading note (optional)</label>
@@ -350,12 +314,7 @@ function previousFlashcard() {
               <article className="memory-card" key={memory.id}>
                 <div className="memory-top">
                   <span className="small-label">{memory.bookTitle}</span>
-                  <div className="memory-meta">
-                    <span className="memory-language">
-                      {memory.language || 'English'}
-                    </span>
-                    <span className="memory-date">{memory.date}</span>
-                  </div>
+                  <span className="memory-date">{memory.date}</span>
                 </div>
 
                 <h3>{memory.question}</h3>
