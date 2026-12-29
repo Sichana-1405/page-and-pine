@@ -1,31 +1,73 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import './App.css'
 
+const languages = [
+  { value: 'English', label: 'English' },
+  { value: 'Hindi', label: 'हिंदी (Hindi)' },
+  { value: 'Bengali', label: 'বাংলা (Bengali)' },
+  { value: 'Tamil', label: 'தமிழ் (Tamil)' },
+  { value: 'Telugu', label: 'తెలుగు (Telugu)' },
+  { value: 'Kannada', label: 'ಕನ್ನಡ (Kannada)' },
+  { value: 'Malayalam', label: 'മലയാളം (Malayalam)' },
+  { value: 'Marathi', label: 'मराठी (Marathi)' },
+  { value: 'Gujarati', label: 'ગુજરાતી (Gujarati)' },
+  { value: 'Punjabi', label: 'ਪੰਜਾਬੀ (Punjabi)' },
+  { value: 'Odia', label: 'ଓଡ଼ିଆ (Odia)' },
+] as const
 
+type Language = (typeof languages)[number]['value']
 
 type Memory = {
   id: number
   bookTitle: string
   question: string
   answer: string
+  language?: Language
   note: string
   date: string
 }
+
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
+const API_BASE_URL = import.meta.env.PROD
+  ? 'https://page-and-pine.onrender.com'
+  : (configuredApiBaseUrl || 'http://localhost:5000').replace(/\/+$/, '')
 
 function App() {
   const [bookTitle, setBookTitle] = useState('')
   const [passage, setPassage] = useState('')
   const [question, setQuestion] = useState('')
+  const [language, setLanguage] = useState<Language>('English')
+  const [answerLanguage, setAnswerLanguage] = useState<Language>('English')
   const [answer, setAnswer] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [storageError, setStorageError] = useState('')
   const [note, setNote] = useState('')
   const [memories, setMemories] = useState<Memory[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem('page-pine-memories') || '[]')
-    } catch {
+      const savedMemories: unknown = JSON.parse(
+        localStorage.getItem('page-pine-memories') || '[]'
+      )
+      if (!Array.isArray(savedMemories)) return []
+
+      return savedMemories.filter((memory): memory is Memory => {
+        if (typeof memory !== 'object' || memory === null) return false
+        const candidate = memory as Record<string, unknown>
+        return (
+          typeof candidate.id === 'number' &&
+          typeof candidate.bookTitle === 'string' &&
+          typeof candidate.question === 'string' &&
+          typeof candidate.answer === 'string' &&
+          typeof candidate.note === 'string' &&
+          typeof candidate.date === 'string' &&
+          (candidate.language === undefined ||
+            languages.some((option) => option.value === candidate.language))
+        )
+      })
+    } catch (storageReadError) {
+      console.error('Unable to read saved reading memories.', storageReadError)
       return []
     }
   })
@@ -51,9 +93,17 @@ function previousFlashcard() {
   setShowFlashcardAnswer(false)
 }
 
-  useEffect(() => {
-    localStorage.setItem('page-pine-memories', JSON.stringify(memories))
-  }, [memories])
+  function persistMemories(nextMemories: Memory[]) {
+    try {
+      localStorage.setItem('page-pine-memories', JSON.stringify(nextMemories))
+      setStorageError('')
+      return true
+    } catch (storageWriteError) {
+      console.error('Unable to save reading memories.', storageWriteError)
+      setStorageError('Reading memories could not be saved in this browser.')
+      return false
+    }
+  }
 
   async function handleAsk() {
     if (!question.trim()) {
@@ -66,26 +116,55 @@ function previousFlashcard() {
     setAnswer('')
     setSaved(false)
     setNote('')
+    const requestLanguage = language
 
     try {
-      const response = await fetch("https://page-and-pine.onrender.com/api/ask-book", {
+      const response = await fetch(`${API_BASE_URL}/api/ask-book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookTitle, passage, question }),
+        body: JSON.stringify({
+          bookTitle,
+          passage,
+          question,
+          language: requestLanguage,
+        }),
       })
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Something went wrong.')
+      let data: unknown
+      try {
+        data = await response.json()
+      } catch {
+        throw new Error(
+          `The backend returned an unreadable response (HTTP ${response.status}).`
+        )
       }
 
-      setAnswer(data.answer)
+      if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+        throw new Error('The backend returned an invalid response.')
+      }
+      const payload = data as { answer?: unknown; error?: unknown }
+
+      if (!response.ok) {
+        throw new Error(
+          typeof payload.error === 'string'
+            ? payload.error
+            : `The backend request failed (HTTP ${response.status}).`
+        )
+      }
+
+      if (typeof payload.answer !== 'string' || !payload.answer.trim()) {
+        throw new Error('The backend response did not contain an answer.')
+      }
+
+      setAnswer(payload.answer)
+      setAnswerLanguage(requestLanguage)
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to connect to Page & Pine backend.'
+        err instanceof TypeError
+          ? 'Could not connect to the Page & Pine backend. Check your connection and backend availability.'
+          : err instanceof Error
+            ? err.message
+            : 'Unable to complete the request.'
       )
     } finally {
       setLoading(false)
@@ -100,16 +179,23 @@ function previousFlashcard() {
       bookTitle: bookTitle.trim() || 'Untitled book',
       question,
       answer,
+      language: answerLanguage,
       note,
       date: new Date().toLocaleDateString(),
     }
 
-    setMemories((previous) => [memory, ...previous])
+    const nextMemories = [memory, ...memories]
+    if (!persistMemories(nextMemories)) return
+
+    setMemories(nextMemories)
     setSaved(true)
   }
 
   function deleteMemory(id: number) {
-    setMemories((previous) => previous.filter((memory) => memory.id !== id))
+    const nextMemories = memories.filter((memory) => memory.id !== id)
+    if (persistMemories(nextMemories)) {
+      setMemories(nextMemories)
+    }
   }
 
   return (
@@ -169,16 +255,37 @@ function previousFlashcard() {
           placeholder="Ask anything about the book or passage..."
         />
 
+        <label htmlFor="language">Explanation language</label>
+        <select
+          id="language"
+          value={language}
+          onChange={(event) => setLanguage(event.target.value as Language)}
+        >
+          {languages.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+
         <button className="ask-button" onClick={handleAsk} disabled={loading}>
           {loading ? 'Thinking...' : '✦ Ask Page & Pine'}
         </button>
 
         {error && <div className="error-message" role="alert">{error}</div>}
+        {storageError && (
+          <div className="error-message" role="alert">
+            {storageError}
+          </div>
+        )}
 
         {answer && (
           <div className="answer-card">
             <span className="small-label">YOUR READING COMPANION SAYS</span>
             <h3>Let's understand this together.</h3>
+            <span className="answer-language">
+              Generated in {answerLanguage}
+            </span>
             <div className="answer-text">{answer}</div>
 
             <label htmlFor="personalNote">Your personal reading note (optional)</label>
@@ -314,7 +421,12 @@ function previousFlashcard() {
               <article className="memory-card" key={memory.id}>
                 <div className="memory-top">
                   <span className="small-label">{memory.bookTitle}</span>
-                  <span className="memory-date">{memory.date}</span>
+                  <div className="memory-meta">
+                    <span className="memory-language">
+                      {memory.language || 'English'}
+                    </span>
+                    <span className="memory-date">{memory.date}</span>
+                  </div>
                 </div>
 
                 <h3>{memory.question}</h3>

@@ -106,9 +106,11 @@ Add:
 
 ```env
 SARVAM_API_KEY=your_sarvam_api_key
+FRONTEND_URL=https://your-deployed-vercel-origin.vercel.app
 ```
 
 Replace the placeholder with your actual API key.
+Set `FRONTEND_URL` to the exact deployed Vercel origin (scheme and hostname, no path). For multiple approved frontend origins, separate them with commas. The backend also allows `http://localhost:5173` for local development. On Render, set `SARVAM_API_KEY` and `FRONTEND_URL` in the service's Environment settings; a local `.env` file does not configure Render.
 
 **Security:** Never commit your real `.env` file or API key to GitHub.
 
@@ -135,6 +137,14 @@ npm run dev
 Open the local development URL displayed in the terminal, usually:
 
 `http://localhost:5173`
+
+Production builds always use the deployed Render API, even if a Vercel environment variable is accidentally set to localhost. To use a local backend during development, create a root `.env.local` file with:
+
+```env
+VITE_API_BASE_URL=http://localhost:5000
+```
+
+Vercel does not need `VITE_API_BASE_URL`; production builds use `https://page-and-pine.onrender.com` directly. Redeploy the frontend after updating the code.
 
 ## 📁 Project Structure
 
