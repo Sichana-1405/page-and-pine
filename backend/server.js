@@ -21,7 +21,10 @@ const SUPPORTED_LANGUAGES = {
 
 // Middleware
 app.use(cors({
-  origin: "http://localhost:5173"
+  origin: [
+    "http://localhost:5173",
+    process.env.FRONTEND_URL
+  ].filter(Boolean)
 }));
 app.use(express.json({ limit: "1mb" }));
 
@@ -129,6 +132,8 @@ Please answer in a clear, reader-friendly way entirely in ${SUPPORTED_LANGUAGES[
 });
 
 // Start server
-app.listen(PORT, () => {
-  console.log(`Page & Pine backend running at http://localhost:${PORT}`);
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Page & Pine backend running on port ${PORT}`);
 });
