@@ -17,6 +17,96 @@ const allowedOrigins = [
   process.env.FRONTEND_URL
 ].filter(Boolean);
 
+function redactLogText(value) {
+  let text = String(value);
+  const apiKey = process.env.SARVAM_API_KEY;
+  if (apiKey) text = text.split(apiKey).join("[REDACTED]");
+
+  return text
+    .replace(/\bBearer\s+[^\s,;"}]+/gi, "Bearer [REDACTED]")
+    .replace(
+      /((?:api[-_]?subscription[-_]?key|api[_-]?key|authorization|access[_-]?token|refresh[_-]?token|token|secret|credential)s?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^,\r\n;]+)/gi,
+      "$1[REDACTED]"
+    )
+    .slice(0, 2000);
+}
+
+function redactLogValue(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => redactLogValue(item));
+  }
+
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        /key|authorization|token|secret|credential|cookie/i.test(key)
+          ? "[REDACTED]"
+          : redactLogValue(item)
+      ])
+    );
+  }
+
+  return typeof value === "string" ? redactLogText(value) : value;
+}
+
+function safeErrorDetails(error) {
+  if (error instanceof Error) {
+    return redactLogValue({
+      name: error.name,
+      message: error.message,
+      stack: error.stack
+    });
+  }
+
+  return redactLogValue({ error });
+}
+
+function logSafeError(context, error) {
+  console.error(`${context}: ${JSON.stringify(safeErrorDetails(error))}`);
+}
+
+function safeSarvamErrorResponse(responseText) {
+  if (!responseText) return "No response body";
+
+  let parsed;
+  try {
+    parsed = JSON.parse(responseText);
+  } catch {
+    return redactLogText(responseText);
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return redactLogText(responseText);
+  }
+
+  const safeResponse = {};
+  for (const field of ["message", "code", "type", "request_id"]) {
+    if (typeof parsed[field] === "string" || typeof parsed[field] === "number") {
+      safeResponse[field] = parsed[field];
+    }
+  }
+
+  if (typeof parsed.error === "string") {
+    safeResponse.error = parsed.error;
+  } else if (parsed.error && typeof parsed.error === "object") {
+    const safeError = {};
+    for (const field of ["message", "code", "type"]) {
+      if (
+        typeof parsed.error[field] === "string" ||
+        typeof parsed.error[field] === "number"
+      ) {
+        safeError[field] = parsed.error[field];
+      }
+    }
+    if (Object.keys(safeError).length > 0) safeResponse.error = safeError;
+  }
+
+  return Object.keys(safeResponse).length > 0
+    ? redactLogValue(safeResponse)
+    : "JSON error response had no safe summary fields";
+}
+
 app.use(cors({
   origin: allowedOrigins,
   methods: ["GET", "POST", "OPTIONS"],
@@ -137,7 +227,17 @@ Please answer in a clear, reader-friendly way entirely in ${SUPPORTED_LANGUAGES[
     );
 
     if (!response.ok) {
-      console.error(`Sarvam API returned HTTP ${response.status}.`);
+      let responseText = "";
+      try {
+        responseText = await response.text();
+      } catch (error) {
+        logSafeError("Unable to read Sarvam error response", error);
+      }
+
+      console.error(`Sarvam API request failed: ${JSON.stringify({
+        status: response.status,
+        response: safeSarvamErrorResponse(responseText)
+      })}`);
       return res.status(502).json({
         error: "Sarvam AI could not complete the request. Please try again."
       });
@@ -146,7 +246,8 @@ Please answer in a clear, reader-friendly way entirely in ${SUPPORTED_LANGUAGES[
     let data;
     try {
       data = await response.json();
-    } catch {
+    } catch (error) {
+      logSafeError("Unable to parse successful Sarvam response", error);
       return res.status(502).json({
         error: "Sarvam AI returned an unreadable response."
       });
@@ -163,7 +264,7 @@ Please answer in a clear, reader-friendly way entirely in ${SUPPORTED_LANGUAGES[
     return res.json({ answer: answer.trim() });
 
   } catch (error) {
-    console.error("Unable to complete the Sarvam request:", error?.name);
+    logSafeError("Unable to complete the Sarvam request", error);
 
     return res.status(502).json({
       error: "Unable to contact Sarvam AI right now. Please try again."
@@ -186,7 +287,7 @@ app.use((error, req, res, next) => {
     });
   }
 
-  console.error("Request could not be processed.");
+  logSafeError("Request could not be processed", error);
   return res.status(500).json({
     error: "The request could not be processed."
   });
