@@ -1,75 +1,177 @@
-# React + TypeScript + Vite
+# 🌿 Page & Pine
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+### Read deeply. Remember beautifully.
 
-Currently, two official plugins are available:
+**Page & Pine** is an AI-powered multilingual reading companion built to help people understand, remember, and revise what they read.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Powered by Sarvam AI, it transforms reading into an interactive learning experience through contextual explanations, multilingual assistance, personal reading memories, and smart flashcards.
 
-## React Compiler
+## ✨ Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 🤖 AI Reading Companion
+- Ask questions about book passages.
+- Get simple, contextual explanations.
+- Understand difficult concepts with AI assistance.
+- Powered by Sarvam-105B.
 
-## Expanding the ESLint configuration
+### 🌍 Multilingual Reading Assistance
+Choose your preferred language for AI-generated explanations.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Supported language options:
+- English
+- Hindi
+- Bengali
+- Tamil
+- Telugu
+- Kannada
+- Malayalam
+- Marathi
+- Gujarati
+- Punjabi
+- Odia
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### 📚 Reading Memory
+- Save important questions and AI-generated answers.
+- Add personal notes.
+- Revisit previously saved reading insights.
+- Store memories using browser Local Storage.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### 🧠 Smart Flashcards
+- Automatically create flashcards from saved reading memories.
+- Reveal answers when ready.
+- Navigate between questions.
+- Practise active recall and revision.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### ✍️ Answer Practice
+- Write your own answers before revealing the saved answer.
+- Encourage independent thinking and better retention.
 
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| Styling | CSS |
+| Backend | Node.js, Express.js |
+| AI Model | Sarvam-105B |
+| AI Integration | Sarvam Chat Completions API |
+| Storage | Browser Local Storage |
+| Version Control | Git and GitHub |
+
+## 🤖 How Sarvam AI Powers Page & Pine
+
+Page & Pine integrates Sarvam AI through its Chat Completions API.
+
+When a reader asks a question, the frontend sends the book title, passage, question, and selected explanation language to the Express backend.
+
+The backend securely communicates with Sarvam-105B and returns the generated response.
+
+The model is instructed to provide clear, contextual explanations in the reader's selected language while preserving the meaning of the supplied passage.
+
+The API key is stored securely as a backend environment variable and is not exposed in frontend code.
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js
+- npm
+- Sarvam AI API key
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Sichana-1405/page-and-pine.git
+cd page-and-pine
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+### 2. Install frontend dependencies
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
 ```
+
+### 3. Install backend dependencies
+
+```bash
+cd backend
+npm install
+```
+
+### 4. Configure the API key
+
+Create a `.env` file inside the `backend` folder.
+
+Add:
+
+```env
+SARVAM_API_KEY=your_sarvam_api_key
+```
+
+Replace the placeholder with your actual API key.
+
+**Security:** Never commit your real `.env` file or API key to GitHub.
+
+### 5. Start the backend
+
+From the `backend` directory:
+
+```bash
+npm start
+```
+
+Backend address:
+
+`http://localhost:5000`
+
+### 6. Start the frontend
+
+Open a second terminal in the main project directory:
+
+```bash
+npm run dev
+```
+
+Open the local development URL displayed in the terminal, usually:
+
+`http://localhost:5173`
+
+## 📁 Project Structure
+
+```text
+page-and-pine/
+│
+├── backend/
+│   ├── server.js
+│   ├── package.json
+│   └── .env
+│
+├── src/
+│   ├── App.tsx
+│   ├── App.css
+│   └── index.css
+│
+├── public/
+├── index.html
+├── package.json
+├── .gitignore
+└── README.md
+```
+
+## 🎯 Our Vision
+
+We believe reading should be more than simply finishing a book.
+
+Page & Pine aims to make reading accessible, interactive, and meaningful by helping people understand complex ideas, learn in their preferred languages, retain important information, and build lasting reading habits.
+
+**Read more. Understand better. Remember longer.**
+
+---
+
+## 🔗 Project Links
+
+- **GitHub Repository:** https://github.com/Sichana-1405/page-and-pine
+
+---
+
+**Built with ❤️ for the Sarvam AI Year-End Hackathon 2026.**
