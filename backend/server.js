@@ -4,7 +4,7 @@ const cors = require("cors");
 require("dotenv").config();
 
 const app = express();
-const PORT = 5000;
+
 const SUPPORTED_LANGUAGES = {
   English: { name: "English", script: "Latin" },
   Hindi: { name: "Hindi", script: "Devanagari" },
